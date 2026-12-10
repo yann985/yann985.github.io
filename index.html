@@ -56,6 +56,15 @@ h1,h2,h3{text-wrap:balance}
 .hint{position:absolute;left:0;right:0;bottom:0;padding:8px clamp(10px,2vw,20px);font:clamp(6px,1.2vw,10px)/1.7 var(--px);color:#d7e2c4;background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
 .pause{position:absolute;right:10px;top:10px;font:9px/1 var(--px);background:#14170f;color:var(--amber);border:3px solid var(--amber);padding:9px 10px;cursor:pointer;z-index:2}
 .pause:hover{background:var(--amber);color:#1a1405}
+.dprompt{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font:clamp(7px,1.5vw,10px)/1.4 var(--px);background:var(--amber);color:#1a1405;border:3px solid #fff3c9;padding:10px 14px;cursor:pointer;z-index:3;box-shadow:4px 4px 0 #000;max-width:92%}
+.dprompt[hidden],.dpanel[hidden]{display:none}
+.dprompt:hover,.dprompt:focus-visible{background:#fff3c9}
+.dpanel{position:absolute;inset:0;background:rgba(10,13,7,.94);z-index:4;overflow:auto;padding:clamp(10px,2.4vw,24px)}
+.dphead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.dphead span{font:clamp(8px,1.6vw,11px)/1.5 var(--px);color:var(--amber)}
+.dphead button{font:9px/1 var(--px);background:#14170f;color:var(--amber);border:3px solid var(--amber);padding:9px 10px;cursor:pointer}
+.dphead button:hover{background:var(--amber);color:#1a1405}
+.dpbody .quest{max-width:640px;margin:0 auto}
 .bar{display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;background:#2b3022;border:4px solid #4a5136;border-top:6px solid #5b6445;box-shadow:6px 6px 0 #0a0d07}
 .cell{padding:10px 6px;text-align:center;background:linear-gradient(#3a4130,#262b1d);border-right:3px solid #12150d;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
 .cell:last-child{border-right:0}
@@ -115,7 +124,12 @@ h1,h2,h3{text-wrap:balance}
       <div class="ovl"><h1>YANN ESTRAMPES</h1><p>DÉVELOPPEUR DE JEUX VIDÉO · BORDEAUX</p></div>
       <button class="pause" id="pause" type="button" aria-pressed="false">⏸ PAUSE</button>
       <div class="kills" id="kills">PÉCHÉS ABATTUS : 0</div>
-      <div class="hint">CLIQUE OU ESPACE POUR TIRER · FLÈCHES OU ZQSD POUR BOUGER · GLISSE POUR REGARDER</div>
+      <button class="dprompt" id="dprompt" type="button" hidden></button>
+      <div class="dpanel" id="dpanel" role="dialog" aria-modal="true" aria-label="Porte ouverte" hidden>
+        <div class="dphead"><span>PORTE OUVERTE</span><button id="dclose" type="button">✕ FERMER</button></div>
+        <div class="dpbody" id="dpbody"></div>
+      </div>
+      <div class="hint">CLIQUE OU ESPACE POUR TIRER · FLÈCHES OU ZQSD POUR BOUGER · GLISSE POUR REGARDER · E OU CLIC SUR UNE PORTE POUR ENTRER</div>
     </div>
     <div class="bar" aria-label="Résumé">
       <div class="cell"><b>QUÊTES</b><span>08</span></div>
@@ -353,6 +367,10 @@ h1,h2,h3{text-wrap:balance}
     </div>
   </div>
 </section>
+<div id="doorsrc" hidden>
+  <article class="quest" id="door-cv"><div class="qtop"><h3>CV À TÉLÉCHARGER</h3><span class="date">PDF</span></div><p>Mon CV en PDF, avec mes projets, ma formation et mes compétences.</p><div class="links"><a class="btn cvdl" href="CV-Yann-Estrampes.pdf" download="CV-Yann-Estrampes.pdf">⬇ TÉLÉCHARGER MON CV</a></div></article>
+  <article class="quest" id="door-contact"><div class="qtop"><h3>CONTACT</h3></div><p>Je cherche un stage ou une alternance de développeur dès janvier 2027. Écrivez-moi, je réponds vite.</p><div class="links"><a class="btn" href="mailto:y.estrampes@lahorde.school">y.estrampes@lahorde.school</a><a class="btn alt" href="mailto:yann.estrampes.dev@gmail.com">yann.estrampes.dev@gmail.com</a></div></article>
+</div>
 </main>
 
 <script>
@@ -403,7 +421,19 @@ var panel=makeTex(function(x,y){
   if(edge<2){r*=0.45;g*=0.45;b*=0.45;}else if(edge<3){r*=1.4;g*=1.4;b*=1.4;}
   return[r,g,b];
 });
+var doorCols=[[200,64,48],[88,170,92],[220,170,50],[150,90,200],[230,130,50],[80,130,220],[225,100,160],[70,190,190],[242,184,75],[111,148,68]];
+function doorTex(c){return makeTex(function(x,y){
+  var fx=Math.min(x,63-x),fy=Math.min(y,63-y),n=hash(x,y)&15;
+  if(fx<4||fy<4){var e=(fx<2||fy<2)?0.6:1;return[200*e,150*e,36*e];}
+  if(x===31||x===32){return[10,10,8];}
+  if(fy<8&&fx>=4){return[28,26,18];}
+  var r=c[0]*0.55+n,g=c[1]*0.55+n,b=c[2]*0.55+n;
+  if((y%16)<2){r*=0.6;g*=0.6;b*=0.6;}
+  if((x>=22&&x<=25||x>=38&&x<=41)&&y>=30&&y<=36){return[235,235,215];}
+  return[r,g,b];
+});}
 var TEX=[null,brick,panel];
+for(var di=0;di<doorCols.length;di++){TEX[3+di]=doorTex(doorCols[di]);}
 
 /* Carte */
 var N=18,map=new Uint8Array(N*N);
@@ -411,6 +441,12 @@ for(var my=0;my<N;my++){for(var mx=0;mx<N;mx++){
   if(mx===0||my===0||mx===N-1||my===N-1){map[my*N+mx]=1;}
   else if(mx%4===2&&my%4===2){map[my*N+mx]=2;}
 }}
+var D=[
+ {x:3,y:0,q:0},{x:7,y:0,q:1},{x:11,y:0,q:2},{x:15,y:0,q:3},
+ {x:0,y:5,q:4},{x:0,y:11,q:5},{x:17,y:5,q:6},{x:17,y:11,q:7},
+ {x:5,y:17,src:'door-cv'},{x:12,y:17,src:'door-contact'}
+];
+D.forEach(function(d,i){map[d.y*N+d.x]=3+i;d.cx=d.x+0.5;d.cy=d.y+0.5;d.open=0;d.opening=false;d.t0=0;});
 function free(x,y){var cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=N||cy>=N){return false;}return map[cy*N+cx]===0;}
 
 /* Parcours automatique en zigzag */
@@ -473,7 +509,7 @@ var sprites=[
 /* État du joueur */
 var posX=1.5,posY=1.5,ang=0,yaw=0,ri=1,manualUntil=0,dragging=false;
 var keys={up:0,down:0,left:0,right:0};
-var paused=false,visible=true,last=0,stuckT=0,stuckX=posX,stuckY=posY,zbuf=new Float32Array(W);
+var paused=false,visible=true,last=0,stuckT=0,stuckX=posX,stuckY=posY,zbuf=new Float32Array(W),zdoor=new Int16Array(W);
 function angDiff(a,b){var d=a-b;while(d>Math.PI){d-=2*Math.PI;}while(d<-Math.PI){d+=2*Math.PI;}return d;}
 function tryMove(mx,my){
   var r=0.28;
@@ -508,13 +544,59 @@ function update(dt,now){
       stuckT=0;stuckX=posX;stuckY=posY;
     }
   }
+  var bestD=-1,bestDd=2.6*2.6;
+  for(var di2=0;di2<D.length;di2++){
+    var dd0=D[di2],ddx2=dd0.cx-posX,ddy2=dd0.cy-posY,d2=ddx2*ddx2+ddy2*ddy2;
+    if(d2<bestDd){bestDd=d2;bestD=di2;}
+    if(dd0.opening&&!dd0.shown){dd0.open=Math.min(1,(now-dd0.t0)/0.5);if(dd0.open>=1){dd0.shown=true;showPanel(dd0);}}
+  }
+  if(bestD>=0){pd=bestD;pdT=now;}else if(pd>=0&&now-pdT>2.2){pd=-1;}
+  if(pd!==shownPd){shownPd=pd;updPrompt();}
   walkAmt=Math.min(1,Math.sqrt((posX-lastPX2)*(posX-lastPX2)+(posY-lastPY2)*(posY-lastPY2))/(dt*1.2||1));lastPX2=posX;lastPY2=posY;
   if(!dragging){yaw*=Math.exp(-dt*1.6);}
 }
 
 
 /* Arme, viseur, tir */
-var cool=0,flashUntil=0,kills=0,walkAmt=0;
+var cool=0,flashUntil=0,kills=0,walkAmt=0,pd=-1,pdT=0,shownPd=-1,modal=false,curD=-1;
+var promptEl=document.getElementById('dprompt'),panelEl=document.getElementById('dpanel'),bodyEl=document.getElementById('dpbody'),closeEl=document.getElementById('dclose');
+function dname(d){
+  if(d.src==='door-cv'){return 'CV';}
+  if(d.src==='door-contact'){return lg()?'CONTACTO':'CONTACT';}
+  var c=document.querySelectorAll('#quests .quest')[d.q],h=c&&c.querySelector('h3');return h?h.textContent:'?';
+}
+function updPrompt(){
+  if(!promptEl){return;}
+  if(shownPd<0||modal){promptEl.hidden=true;return;}
+  promptEl.textContent=(lg()?'▶ ENTRAR : ':'▶ ENTRER : ')+dname(D[shownPd])+' [E]';
+  promptEl.hidden=false;
+}
+function showPanel(d){
+  var src=d.src?document.getElementById(d.src):document.querySelectorAll('#quests .quest')[d.q];
+  if(!src||!panelEl){d.opening=false;d.open=0;d.shown=false;return;}
+  var c=src.cloneNode(true);c.hidden=false;c.removeAttribute('hidden');c.removeAttribute('id');c.removeAttribute('data-e');
+  bodyEl.innerHTML='';bodyEl.appendChild(c);
+  modal=true;curD=D.indexOf(d);panelEl.hidden=false;updPrompt();
+  try{closeEl.focus({preventScroll:true});}catch(_){}
+}
+function closePanel(){
+  if(!modal){return;}
+  modal=false;panelEl.hidden=true;bodyEl.innerHTML='';
+  if(curD>=0){var d=D[curD];d.open=0;d.opening=false;d.shown=false;curD=-1;}
+  updPrompt();last=0;
+  try{cv.focus({preventScroll:true});}catch(_){}
+  if(!paused&&visible){requestAnimationFrame(frame);}
+}
+function openDoor(i){
+  var d=D[i];if(!d||modal||d.opening){return;}
+  d.opening=true;d.shown=false;d.t0=performance.now()/1000;
+  if(paused||!visible){d.open=1;d.shown=true;showPanel(d);}
+}
+function enterNearest(){var i=pd>=0?pd:shownPd;if(i>=0){openDoor(i);}}
+if(promptEl){promptEl.addEventListener('click',enterNearest);}
+if(closeEl){closeEl.addEventListener('click',closePanel);}
+document.addEventListener('keydown',function(e){if(e.code==='Escape'){closePanel();}});
+document.addEventListener('langchange',function(){if(modal){closePanel();}shownPd=-2;});
 function drawOverlay(t){
   var cx=W>>1,recoil=(t<flashUntil)?4:0,bob=Math.round(Math.sin(t*6)*walkAmt*2),gy=H-48+recoil+bob;
   ctx.fillStyle='#0c0e09';ctx.fillRect(cx-9,gy-2,18,50);
@@ -541,7 +623,8 @@ function setPauseTxt(){if(pauseBtn){pauseBtn.textContent=paused?(lg()?'▶ REANU
 document.addEventListener('langchange',function(){updKills();setPauseTxt();});
 function shoot(){
   var now=performance.now()/1000;
-  if(paused||now<cool){return;}
+  if(paused||modal||now<cool){return;}
+  var dc=zdoor[W>>1];if(dc>=0&&zbuf[W>>1]<4.5){openDoor(dc);return;}
   cool=now+0.35;flashUntil=now+0.09;
   var a=ang+yaw,dX=Math.cos(a),dY=Math.sin(a),pX=-dY*0.66,pY=dX*0.66,iv=1/(pX*dY-dX*pY),best=null,bd=1e9;
   for(var i=0;i<sprites.length;i++){
@@ -589,15 +672,17 @@ function render(t){
     }
     var perp=side===0?(sdx-ddx):(sdy-ddy);if(perp<0.05){perp=0.05;}
     zbuf[x]=perp;
+    var did=(mX>=0&&mY>=0&&mX<N&&mY<N&&map[mY*N+mX]>=3)?map[mY*N+mX]-3:-1;zdoor[x]=did;
     var lh=Math.floor(H/perp),ds=Math.max(0,half-(lh>>1)),de=Math.min(H-1,half+(lh>>1));
     var wx=side===0?posY+perp*rdy:posX+perp*rdx;wx-=Math.floor(wx);
     var tx=Math.floor(wx*TS);
     if((side===0&&rdx>0)||(side===1&&rdy<0)){tx=TS-1-tx;}
     var tex=TEX[(mX>=0&&mY>=0&&mX<N&&mY<N)?map[mY*N+mX]:1]||brick;
-    var step=TS/lh,tp=(ds-half+lh/2)*step,sh=fogf(perp)*(side?0.72:1);
+    var step=TS/lh,tp=(ds-half+lh/2)*step,sh=fogf(perp)*(side?0.72:1),lite=(did>=0&&D[did].open>0&&Math.abs(wx-0.5)<D[did].open*0.42);
     for(y=ds;y<=de;y++){
       var ty=(tp|0)&(TS-1);tp+=step;
       var ti=(ty*TS+tx)*3;
+      if(lite){buf[y*W+x]=(255<<24)|(190<<16)|(236<<8)|255;continue;}
       buf[y*W+x]=(255<<24)|(((tex[ti+2]*sh)|0)<<16)|(((tex[ti+1]*sh)|0)<<8)|((tex[ti]*sh)|0);
     }
   }
@@ -633,7 +718,7 @@ function render(t){
 
 /* Commandes */
 var map2={ArrowUp:'up',KeyW:'up',KeyZ:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right'};
-cv.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ControlLeft'||e.code==='Enter'){e.preventDefault();shoot();return;}var k=map2[e.code];if(k){keys[k]=1;e.preventDefault();manualUntil=performance.now()/1000+2.5;}});
+cv.addEventListener('keydown',function(e){if(e.code==='KeyE'){e.preventDefault();enterNearest();return;}if(e.code==='Space'||e.code==='ControlLeft'||e.code==='Enter'){e.preventDefault();shoot();return;}var k=map2[e.code];if(k){keys[k]=1;e.preventDefault();manualUntil=performance.now()/1000+2.5;}});
 cv.addEventListener('keyup',function(e){var k=map2[e.code];if(k){keys[k]=0;e.preventDefault();}});
 cv.addEventListener('blur',function(){keys.up=keys.down=keys.left=keys.right=0;});
 var lastPX=0,moved=0;
@@ -647,7 +732,7 @@ if(pauseBtn){pauseBtn.addEventListener('click',function(){paused=!paused;pauseBt
 
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(ts){
-  if(paused||!visible){return;}
+  if(paused||!visible||modal){return;}
   var now=ts/1000,dt=last?Math.min(0.05,now-last):0.016;last=now;
   update(dt,now);render(now);
   requestAnimationFrame(frame);
@@ -666,8 +751,8 @@ else{
 </script>
 <script>
 (function(){
-var ES={"⬇ TÉLÉCHARGER MON CV": "⬇ DESCARGAR MI CV", "QUÊTES": "MISIONES", "INVENTAIRE": "INVENTARIO", "JOURNAL": "DIARIO", "SUCCÈS": "LOGROS", "CONTACT": "CONTACTO", "DÉVELOPPEUR DE JEUX VIDÉO · BORDEAUX": "DESARROLLADOR DE VIDEOJUEGOS · BURDEOS", "CLIQUE OU ESPACE POUR TIRER · FLÈCHES OU ZQSD POUR BOUGER · GLISSE POUR REGARDER": "CLIC O ESPACIO PARA DISPARAR · FLECHAS O ZQSD PARA MOVERTE · ARRASTRA PARA MIRAR", "MOTEURS": "MOTORES", "NIVEAU": "NIVEL", "DISPO": "DISP.", "NIVEAU : BACHELOR 3": "NIVEL: BACHELOR 3", "CLASSE : DÉVELOPPEUR DE JEUX VIDÉO": "CLASE: DESARROLLADOR DE VIDEOJUEGOS", "Étudiant motivé, curieux et avide d’apprendre, je cherche une entreprise dynamique où développer mes compétences et contribuer activement aux projets. Doté d’une imagination toujours débordante, je suis attiré par les environnements créatifs et stimulants.": "Estudiante motivado, curioso y con ganas de aprender, busco una empresa dinámica donde desarrollar mis habilidades y contribuir activamente a los proyectos. Con una imaginación siempre desbordante, me atraen los entornos creativos y estimulantes.", "GUILDE": "GREMIO", "École de La Horde, Bordeaux": "École de La Horde, Burdeos", "SPÉCIALITÉS": "ESPECIALIDADES", "Gameplay, IA, narration": "Gameplay, IA, narrativa", "LANGUES": "IDIOMAS", "Français, espagnol B1, anglais de base": "Francés, español B1, inglés básico", "QUÊTE EN COURS": "MISIÓN ACTUAL", "Stage / alternance développeur, disponible dès janvier 2027.": "Prácticas / alternancia como desarrollador, disponible desde enero de 2027.", "Mes projets, du plus récent au plus ancien. Les jeux publiés se jouent directement sur itch.io.": "Mis proyectos, del más reciente al más antiguo. Los juegos publicados se juegan directamente en itch.io.", "TOUS": "TODOS", "Projet Chronos": "Proyecto Chronos", "DÉC. 2026": "DIC. 2026", "Workshop B3": "Taller B3", "Arène 2D en vue du dessus construite autour du contrôle du temps : rembobinage, avance rapide, ralenti et pause, avec pose de marqueurs temporels.": "Arena 2D en vista cenital construida en torno al control del tiempo: rebobinado, avance rápido, cámara lenta y pausa, con colocación de marcadores temporales.", "Projet Aegis, projet noté": "Proyecto Aegis, proyecto evaluado", "Jeu de type survivors à vagues d’ennemis, dans les sept cercles de l’enfer, où le choix entre vertu et péché détermine la descente. Centré sur l’architecture : machine à états, bus d’événements, services, données externes et méta-progression.": "Juego tipo survivors con oleadas de enemigos, en los siete círculos del infierno, donde la elección entre virtud y pecado determina el descenso. Centrado en la arquitectura: máquina de estados, bus de eventos, servicios, datos externos y metaprogresión.", "▶ JOUER": "▶ JUGAR", "CODE": "CÓDIGO", "Projet personnel": "Proyecto personal", "Jeu de course de mobylettes dans les Pyrénées : boucles, tremplins, adversaires contrôlés par l’ordinateur, écran partagé et mode en ligne.": "Juego de carreras de ciclomotores en los Pirineos: bucles, rampas, rivales controlados por el ordenador, pantalla dividida y modo en línea.", "Contributeur, programmation et technical artist": "Colaborador, programación y technical artist", "EN PRODUCTION": "EN PRODUCCIÓN", "Roguelike de cartes en Unity HDRP : architecture du code, interface avec TextMeshPro, versioning automatique des builds et système de synthèse vocale multilingue en local.": "Roguelike de cartas en Unity HDRP: arquitectura del código, interfaz con TextMeshPro, versionado automático de las builds y sistema de síntesis de voz multilingüe en local.", "MARS 2026": "MAR. 2026", "Développeur IA": "Desarrollador de IA", "IA de gestion de village basée sur l’Utility AI : priorisation des actions (ressources, construction, répartition des tâches) transmises aux villageois. Sous-système dédié aux combats et conflits entre cités, qui adapte la stratégie à la situation.": "IA de gestión de aldea basada en Utility AI: priorización de acciones (recursos, construcción, reparto de tareas) transmitidas a los aldeanos. Subsistema dedicado a combates y conflictos entre ciudades, que adapta la estrategia a la situación.", "DÉC. 2025": "DIC. 2025", "Narrative designer": "Diseñador narrativo", "Conception de toute l’histoire et de l’univers narratif : contexte, personnages et événements. Les mécaniques de gameplay sont intégrées à un monde crédible, avec une identité propre et une direction artistique réfléchie.": "Concepción de toda la historia y del universo narrativo: contexto, personajes y eventos. Las mecánicas de juego se integran en un mundo creíble, con identidad propia y una dirección artística meditada.", "PORTFOLIO ÉCOLE": "PORTAFOLIO ESCUELA", "MAI – JUIL. 2025": "MAYO – JUL. 2025", "Chef de projet": "Jefe de proyecto", "Puzzle adventure où un jouet s’échappe d’une chambre d’enfant inquiétante grâce à un engin à vent. Définition des objectifs, coordination du développement, cohérence entre mécaniques et univers, participation à l’histoire et à la direction créative.": "Aventura de puzles en la que un juguete escapa de una inquietante habitación infantil gracias a un artilugio de viento. Definición de objetivos, coordinación del desarrollo, coherencia entre mecánicas y universo, participación en la historia y en la dirección creativa.", "Développeur gameplay": "Desarrollador de gameplay", "Développement complet de la mécanique principale : système de délocalisation pour interagir avec l’environnement, prévisualisation par ondes et contours pour se repérer, gestion du son et événements déclenchés par le micro.": "Desarrollo completo de la mecánica principal: sistema de deslocalización para interactuar con el entorno, previsualización mediante ondas y contornos para orientarse, gestión del sonido y eventos activados por el micrófono.", "Compétences et environnement technique.": "Habilidades y entorno técnico.", "LANGAGES": "LENGUAJES", "OUTILS ET MÉTHODES": "HERRAMIENTAS Y MÉTODOS", "JOURNAL DE BORD": "DIARIO DE A BORDO", "Formation et expérience.": "Formación y experiencia.", "FORMATION": "FORMACIÓN", "Bachelor, développeur de jeux vidéo": "Bachelor, desarrollador de videojuegos", "EN COURS · 2027": "EN CURSO · 2027", "Baccalauréat général": "Bachillerato general", "Lycée Michelet, Lannemezan": "Liceo Michelet, Lannemezan", "BIA, brevet d’initiation à l’aéronautique": "BIA, título de iniciación a la aeronáutica", "DIPLÔME": "TÍTULO", "Initiation à l’aéronautique, à l’aérodynamique et à la navigation aérienne.": "Iniciación a la aeronáutica, la aerodinámica y la navegación aérea.", "EXPÉRIENCE PROFESSIONNELLE": "EXPERIENCIA PROFESIONAL", "Art Concept du Columbarium, employé": "Art Concept del Columbarium, empleado", "Fabrication de pièces par moulage, peinture et vernissage, crépissage et finitions.": "Fabricación de piezas por moldeado, pintura y barnizado, enlucido y acabados.", "Qualités, langues et quêtes secondaires.": "Cualidades, idiomas y misiones secundarias.", "SOFT SKILLS": "HABILIDADES BLANDAS", "Esprit d’équipe": "Trabajo en equipo", "Curiosité": "Curiosidad", "Impliqué": "Implicado", "Apprentissage continu": "Aprendizaje continuo", "Autonomie": "Autonomía", "Français, langue maternelle": "Francés, lengua materna", "Espagnol, B1": "Español, B1", "Anglais, niveau de base": "Inglés, nivel básico", "QUÊTES SECONDAIRES": "MISIONES SECUNDARIAS", "Projets personnels": "Proyectos personales", "Musique et festivals": "Música y festivales", "Boxe française": "Boxeo francés", "Jeux vidéo : Doom, Yakuza, Sifu, Dead as Disco": "Videojuegos: Doom, Yakuza, Sifu, Dead as Disco", "Longues marches en pleine nature": "Largas caminatas en plena naturaleza", "CONTINUER ?": "¿CONTINUAR?", "Je cherche un stage ou une alternance de développeur dès janvier 2027. Écrivez-moi, je réponds vite.": "Busco unas prácticas o una alternancia como desarrollador a partir de enero de 2027. Escríbeme, respondo rápido.", "CV TECH ÉCOLE": "CV TÉCNICO ESCUELA", "PRESS START ▸ BORDEAUX, FRANCE": "PRESS START ▸ BURDEOS, FRANCIA"};
-var ATTR={"Navigation": "Navegación", "Filtrer les projets par moteur": "Filtrar los proyectos por motor", "Résumé": "Resumen", "Couloir en 3D": "Pasillo en 3D", "Couloir en 3D dans lequel avancent des monstres pixel. Clique puis utilise les flèches ou ZQSD pour te déplacer.": "Pasillo en 3D por el que avanzan monstruos de píxeles. Haz clic y usa las flechas o ZQSD para moverte."};
+var ES={"⬇ TÉLÉCHARGER MON CV": "⬇ DESCARGAR MI CV", "QUÊTES": "MISIONES", "INVENTAIRE": "INVENTARIO", "JOURNAL": "DIARIO", "SUCCÈS": "LOGROS", "CONTACT": "CONTACTO", "DÉVELOPPEUR DE JEUX VIDÉO · BORDEAUX": "DESARROLLADOR DE VIDEOJUEGOS · BURDEOS", "CLIQUE OU ESPACE POUR TIRER · FLÈCHES OU ZQSD POUR BOUGER · GLISSE POUR REGARDER · E OU CLIC SUR UNE PORTE POUR ENTRER": "CLIC O ESPACIO PARA DISPARAR · FLECHAS O ZQSD PARA MOVERTE · ARRASTRA PARA MIRAR · E O CLIC EN UNA PUERTA PARA ENTRAR", "PORTE OUVERTE": "PUERTA ABIERTA", "✕ FERMER": "✕ CERRAR", "CV À TÉLÉCHARGER": "CV PARA DESCARGAR", "Mon CV en PDF, avec mes projets, ma formation et mes compétences.": "Mi CV en PDF, con mis proyectos, mi formación y mis habilidades.", "MOTEURS": "MOTORES", "NIVEAU": "NIVEL", "DISPO": "DISP.", "NIVEAU : BACHELOR 3": "NIVEL: BACHELOR 3", "CLASSE : DÉVELOPPEUR DE JEUX VIDÉO": "CLASE: DESARROLLADOR DE VIDEOJUEGOS", "Étudiant motivé, curieux et avide d’apprendre, je cherche une entreprise dynamique où développer mes compétences et contribuer activement aux projets. Doté d’une imagination toujours débordante, je suis attiré par les environnements créatifs et stimulants.": "Estudiante motivado, curioso y con ganas de aprender, busco una empresa dinámica donde desarrollar mis habilidades y contribuir activamente a los proyectos. Con una imaginación siempre desbordante, me atraen los entornos creativos y estimulantes.", "GUILDE": "GREMIO", "École de La Horde, Bordeaux": "École de La Horde, Burdeos", "SPÉCIALITÉS": "ESPECIALIDADES", "Gameplay, IA, narration": "Gameplay, IA, narrativa", "LANGUES": "IDIOMAS", "Français, espagnol B1, anglais de base": "Francés, español B1, inglés básico", "QUÊTE EN COURS": "MISIÓN ACTUAL", "Stage / alternance développeur, disponible dès janvier 2027.": "Prácticas / alternancia como desarrollador, disponible desde enero de 2027.", "Mes projets, du plus récent au plus ancien. Les jeux publiés se jouent directement sur itch.io.": "Mis proyectos, del más reciente al más antiguo. Los juegos publicados se juegan directamente en itch.io.", "TOUS": "TODOS", "Projet Chronos": "Proyecto Chronos", "DÉC. 2026": "DIC. 2026", "Workshop B3": "Taller B3", "Arène 2D en vue du dessus construite autour du contrôle du temps : rembobinage, avance rapide, ralenti et pause, avec pose de marqueurs temporels.": "Arena 2D en vista cenital construida en torno al control del tiempo: rebobinado, avance rápido, cámara lenta y pausa, con colocación de marcadores temporales.", "Projet Aegis, projet noté": "Proyecto Aegis, proyecto evaluado", "Jeu de type survivors à vagues d’ennemis, dans les sept cercles de l’enfer, où le choix entre vertu et péché détermine la descente. Centré sur l’architecture : machine à états, bus d’événements, services, données externes et méta-progression.": "Juego tipo survivors con oleadas de enemigos, en los siete círculos del infierno, donde la elección entre virtud y pecado determina el descenso. Centrado en la arquitectura: máquina de estados, bus de eventos, servicios, datos externos y metaprogresión.", "▶ JOUER": "▶ JUGAR", "CODE": "CÓDIGO", "Projet personnel": "Proyecto personal", "Jeu de course de mobylettes dans les Pyrénées : boucles, tremplins, adversaires contrôlés par l’ordinateur, écran partagé et mode en ligne.": "Juego de carreras de ciclomotores en los Pirineos: bucles, rampas, rivales controlados por el ordenador, pantalla dividida y modo en línea.", "Contributeur, programmation et technical artist": "Colaborador, programación y technical artist", "EN PRODUCTION": "EN PRODUCCIÓN", "Roguelike de cartes en Unity HDRP : architecture du code, interface avec TextMeshPro, versioning automatique des builds et système de synthèse vocale multilingue en local.": "Roguelike de cartas en Unity HDRP: arquitectura del código, interfaz con TextMeshPro, versionado automático de las builds y sistema de síntesis de voz multilingüe en local.", "MARS 2026": "MAR. 2026", "Développeur IA": "Desarrollador de IA", "IA de gestion de village basée sur l’Utility AI : priorisation des actions (ressources, construction, répartition des tâches) transmises aux villageois. Sous-système dédié aux combats et conflits entre cités, qui adapte la stratégie à la situation.": "IA de gestión de aldea basada en Utility AI: priorización de acciones (recursos, construcción, reparto de tareas) transmitidas a los aldeanos. Subsistema dedicado a combates y conflictos entre ciudades, que adapta la estrategia a la situación.", "DÉC. 2025": "DIC. 2025", "Narrative designer": "Diseñador narrativo", "Conception de toute l’histoire et de l’univers narratif : contexte, personnages et événements. Les mécaniques de gameplay sont intégrées à un monde crédible, avec une identité propre et une direction artistique réfléchie.": "Concepción de toda la historia y del universo narrativo: contexto, personajes y eventos. Las mecánicas de juego se integran en un mundo creíble, con identidad propia y una dirección artística meditada.", "PORTFOLIO ÉCOLE": "PORTAFOLIO ESCUELA", "MAI – JUIL. 2025": "MAYO – JUL. 2025", "Chef de projet": "Jefe de proyecto", "Puzzle adventure où un jouet s’échappe d’une chambre d’enfant inquiétante grâce à un engin à vent. Définition des objectifs, coordination du développement, cohérence entre mécaniques et univers, participation à l’histoire et à la direction créative.": "Aventura de puzles en la que un juguete escapa de una inquietante habitación infantil gracias a un artilugio de viento. Definición de objetivos, coordinación del desarrollo, coherencia entre mecánicas y universo, participación en la historia y en la dirección creativa.", "Développeur gameplay": "Desarrollador de gameplay", "Développement complet de la mécanique principale : système de délocalisation pour interagir avec l’environnement, prévisualisation par ondes et contours pour se repérer, gestion du son et événements déclenchés par le micro.": "Desarrollo completo de la mecánica principal: sistema de deslocalización para interactuar con el entorno, previsualización mediante ondas y contornos para orientarse, gestión del sonido y eventos activados por el micrófono.", "Compétences et environnement technique.": "Habilidades y entorno técnico.", "LANGAGES": "LENGUAJES", "OUTILS ET MÉTHODES": "HERRAMIENTAS Y MÉTODOS", "JOURNAL DE BORD": "DIARIO DE A BORDO", "Formation et expérience.": "Formación y experiencia.", "FORMATION": "FORMACIÓN", "Bachelor, développeur de jeux vidéo": "Bachelor, desarrollador de videojuegos", "EN COURS · 2027": "EN CURSO · 2027", "Baccalauréat général": "Bachillerato general", "Lycée Michelet, Lannemezan": "Liceo Michelet, Lannemezan", "BIA, brevet d’initiation à l’aéronautique": "BIA, título de iniciación a la aeronáutica", "DIPLÔME": "TÍTULO", "Initiation à l’aéronautique, à l’aérodynamique et à la navigation aérienne.": "Iniciación a la aeronáutica, la aerodinámica y la navegación aérea.", "EXPÉRIENCE PROFESSIONNELLE": "EXPERIENCIA PROFESIONAL", "Art Concept du Columbarium, employé": "Art Concept del Columbarium, empleado", "Fabrication de pièces par moulage, peinture et vernissage, crépissage et finitions.": "Fabricación de piezas por moldeado, pintura y barnizado, enlucido y acabados.", "Qualités, langues et quêtes secondaires.": "Cualidades, idiomas y misiones secundarias.", "SOFT SKILLS": "HABILIDADES BLANDAS", "Esprit d’équipe": "Trabajo en equipo", "Curiosité": "Curiosidad", "Impliqué": "Implicado", "Apprentissage continu": "Aprendizaje continuo", "Autonomie": "Autonomía", "Français, langue maternelle": "Francés, lengua materna", "Espagnol, B1": "Español, B1", "Anglais, niveau de base": "Inglés, nivel básico", "QUÊTES SECONDAIRES": "MISIONES SECUNDARIAS", "Projets personnels": "Proyectos personales", "Musique et festivals": "Música y festivales", "Boxe française": "Boxeo francés", "Jeux vidéo : Doom, Yakuza, Sifu, Dead as Disco": "Videojuegos: Doom, Yakuza, Sifu, Dead as Disco", "Longues marches en pleine nature": "Largas caminatas en plena naturaleza", "CONTINUER ?": "¿CONTINUAR?", "Je cherche un stage ou une alternance de développeur dès janvier 2027. Écrivez-moi, je réponds vite.": "Busco unas prácticas o una alternancia como desarrollador a partir de enero de 2027. Escríbeme, respondo rápido.", "CV TECH ÉCOLE": "CV TÉCNICO ESCUELA", "PRESS START ▸ BORDEAUX, FRANCE": "PRESS START ▸ BURDEOS, FRANCIA"};
+var ATTR={"Navigation": "Navegación", "Filtrer les projets par moteur": "Filtrar los proyectos por motor", "Résumé": "Resumen", "Porte ouverte": "Puerta abierta", "Couloir en 3D": "Pasillo en 3D", "Couloir en 3D dans lequel avancent des monstres pixel. Clique puis utilise les flèches ou ZQSD pour te déplacer.": "Pasillo en 3D por el que avanzan monstruos de píxeles. Haz clic y usa las flechas o ZQSD para moverte."};
 var TITLE_ES='Yann Estrampes, desarrollador de videojuegos',TITLE_FR=document.title;
 var nodes=[],attrs=[];
 var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n;
