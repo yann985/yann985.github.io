@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yann985.github.io/sitemap.xml
