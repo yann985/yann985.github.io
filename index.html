@@ -544,13 +544,13 @@ function update(dt,now){
       stuckT=0;stuckX=posX;stuckY=posY;
     }
   }
-  var bestD=-1,bestDd=2.6*2.6;
+  var bestD=-1,bestDd=2.1*2.1;
   for(var di2=0;di2<D.length;di2++){
     var dd0=D[di2],ddx2=dd0.cx-posX,ddy2=dd0.cy-posY,d2=ddx2*ddx2+ddy2*ddy2;
     if(d2<bestDd){bestDd=d2;bestD=di2;}
     if(dd0.opening&&!dd0.shown){dd0.open=Math.min(1,(now-dd0.t0)/0.5);if(dd0.open>=1){dd0.shown=true;showPanel(dd0);}}
   }
-  if(bestD>=0){pd=bestD;pdT=now;}else if(pd>=0&&now-pdT>2.2){pd=-1;}
+  if(bestD>=0){pd=bestD;pdT=now;}else if(pd>=0&&now-pdT>0.35){pd=-1;}
   if(pd!==shownPd){shownPd=pd;updPrompt();}
   walkAmt=Math.min(1,Math.sqrt((posX-lastPX2)*(posX-lastPX2)+(posY-lastPY2)*(posY-lastPY2))/(dt*1.2||1));lastPX2=posX;lastPY2=posY;
   if(!dragging){yaw*=Math.exp(-dt*1.6);}
